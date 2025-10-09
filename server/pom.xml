@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.chatflow</groupId>
-	<artifactId>chatflow-server</artifactId>
+	<artifactId>server</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>chatflow-server</name>
-	<description>chatflow-server</description>
+	<name>server</name>
+	<description>server</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -55,10 +55,10 @@
 			<scope>test</scope>
 		</dependency>
 
-    <!-- Validation -->
     <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
+      <version>3.14.0</version>
     </dependency>
 	</dependencies>
 

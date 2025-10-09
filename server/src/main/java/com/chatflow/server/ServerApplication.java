@@ -1,13 +1,13 @@
-package com.chatflow.chatflowserver;
+package com.chatflow.server;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class ChatflowServerApplication {
+public class ServerApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(ChatflowServerApplication.class, args);
+		SpringApplication.run(ServerApplication.class, args);
 	}
 
 }
