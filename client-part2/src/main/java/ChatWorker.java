@@ -43,9 +43,9 @@ public class ChatWorker implements Runnable {
         if (msg == null) break;
 
         String json = mapper.writeValueAsString(msg);
-        long sendTime = System.currentTimeMillis();
+        long sendTime = System.nanoTime();
         boolean success = sendWithRetry(json, msg.roomId, msg.messageType);
-        long ackTime = System.currentTimeMillis();
+        long ackTime = System.nanoTime();
 
         if (success) {
           messagesSent++;
