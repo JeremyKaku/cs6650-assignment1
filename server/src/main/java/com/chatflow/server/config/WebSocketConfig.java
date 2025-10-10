@@ -16,10 +16,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
   @Autowired
   private ChatWebSocketHandler chatWebSocketHandler;
 
-//  public WebSocketConfig(ChatWebSocketHandler chatWebSocketHandler) {
-//    this.chatWebSocketHandler = chatWebSocketHandler;
-//  }
-
   @Override
   public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
     registry.addHandler(chatWebSocketHandler, "/chat/*")
