@@ -34,7 +34,7 @@ public class ChatWorker implements Runnable {
     connect();
 
     while (true) {
-      // Check if we've reached the message limit for warmup phase
+      // Check if we've reached the message limit for the warm-up phase
       if (maxMessages != null && messagesSent >= maxMessages) {
         break;
       }
@@ -72,7 +72,7 @@ public class ChatWorker implements Runnable {
       return conn;
     }
 
-    // Need to create new connection
+    // Need to create a new connection
     if (isInitialConnection) {
       MetricsCollector.incrementConnection();
       isInitialConnection = false;
@@ -91,7 +91,7 @@ public class ChatWorker implements Runnable {
 
       @Override
       public void onClose(int code, String reason, boolean remote) {
-        // Remove from pool on close
+        // Remove from the pool on close
         connectionPool.remove(roomId);
       }
 
