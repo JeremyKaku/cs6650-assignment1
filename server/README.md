@@ -1,4 +1,4 @@
-# ChatFlow Server
+# Server
 
 A Spring Boot WebSocket server for real-time chat rooms, with message validation and REST health check.
 

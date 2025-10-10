@@ -24,6 +24,20 @@ Server will start at:
 ```bash
 curl http://localhost:8080/health
 ```
+Test:
+```
+ws:http://localhost:8080/chat/{roomId}
+```
+Json
+```json
+{
+"userId": "string (1-100000)",
+"username": "string (3-20 chars)",
+"message": "string (1-500 chars)",
+"timestamp": "ISO-8601 timestamp",
+"messageType": "TEXT|JOIN|LEAVE"
+}
+```
 ## Run the Basic Client(client-part1)
 local sever:
 ```bash
