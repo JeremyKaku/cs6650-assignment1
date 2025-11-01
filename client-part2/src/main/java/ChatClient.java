@@ -4,7 +4,7 @@ import java.util.concurrent.BlockingQueue;
 public class ChatClient {
   private static final int WARMUP_THREADS = 32;
   private static final int WARMUP_MESSAGES_PER_THREAD = 1000;
-  private static final int TOTAL_MESSAGES = 500_000;
+  private static final int TOTAL_MESSAGES = 1_000_000;
   private static final int MAIN_THREADS = 32; // Optimized for throughput
 
   public static void main(String[] args) throws InterruptedException {
@@ -60,7 +60,7 @@ public class ChatClient {
     BlockingQueue<Message> queue = new ArrayBlockingQueue<>(warmupTotal + 1000);
 
     // Start message generator for warmup
-    Thread generator = new Thread(new MessageGenerator(queue, warmupTotal));
+    Thread generator = new Thread(new HybridMessageGenerator(queue, warmupTotal));
     generator.start();
 
     // Start warmup workers (each sends exactly 1000 messages)
@@ -85,7 +85,7 @@ public class ChatClient {
     BlockingQueue<Message> queue = new ArrayBlockingQueue<>(50_000);
 
     // Start message generator for remaining messages
-    Thread generator = new Thread(new MessageGenerator(queue, remainingMessages));
+    Thread generator = new Thread(new HybridMessageGenerator(queue, remainingMessages));
     generator.start();
 
     // Start main phase workers (unlimited messages until queue is empty)
