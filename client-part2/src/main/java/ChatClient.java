@@ -1,13 +1,19 @@
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.URI;
+import java.io.PrintWriter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class ChatClient {
   private static final int WARMUP_THREADS = 32;
   private static final int WARMUP_MESSAGES_PER_THREAD = 1000;
-  private static final int TOTAL_MESSAGES = 1_000_000;
-  private static final int MAIN_THREADS = 32; // Optimized for throughput
+  private static final int TOTAL_MESSAGES = 150000;
+  private static final int MAIN_THREADS = 32;
 
-  public static void main(String[] args) throws InterruptedException {
+  public static void main(String[] args) throws Exception {
     String baseUrl = getBaseUrl(args);
     System.out.println("=".repeat(60));
     System.out.println("         CHATFLOW CLIENT - LOAD TEST");
@@ -43,6 +49,12 @@ public class ChatClient {
     ThroughputVisualizer.createThroughputChart(stats.throughputOverTime, "throughput_chart.png");
     ThroughputVisualizer.createMessageTypeChart(stats.messageTypeDist, "message_type_chart.png");
 
+    // NEW: Query Metrics API (Assignment 3 requirement)
+    System.out.println("\n" + "=".repeat(60));
+    System.out.println("[QUERYING METRICS API - Assignment 3 Requirement]");
+    System.out.println("=".repeat(60));
+    queryMetricsAPI(baseUrl);
+
     System.out.println("\n" + "=".repeat(60));
     System.out.println("         LOAD TEST COMPLETED SUCCESSFULLY");
     System.out.println("=".repeat(60));
@@ -50,6 +62,7 @@ public class ChatClient {
     System.out.println("  - message_metrics.csv (detailed per-message data)");
     System.out.println("  - throughput_chart.png (throughput over time)");
     System.out.println("  - message_type_chart.png (message type distribution)");
+    System.out.println("  - metrics_api_response.json (Assignment 3 requirement - SCREENSHOT THIS!)");
     System.out.println("=".repeat(60) + "\n");
   }
 
@@ -59,18 +72,15 @@ public class ChatClient {
     int warmupTotal = WARMUP_THREADS * WARMUP_MESSAGES_PER_THREAD;
     BlockingQueue<Message> queue = new ArrayBlockingQueue<>(warmupTotal + 1000);
 
-    // Start message generator for warmup
     Thread generator = new Thread(new HybridMessageGenerator(queue, warmupTotal));
     generator.start();
 
-    // Start warmup workers (each sends exactly 1000 messages)
     Thread[] workers = new Thread[WARMUP_THREADS];
     for (int i = 0; i < WARMUP_THREADS; i++) {
       workers[i] = new Thread(new ChatWorker(queue, baseUrl, i + 1, WARMUP_MESSAGES_PER_THREAD));
       workers[i].start();
     }
 
-    // Wait for all warmup threads to complete
     generator.join();
     for (Thread t : workers) t.join();
 
@@ -84,18 +94,15 @@ public class ChatClient {
     int remainingMessages = TOTAL_MESSAGES - (WARMUP_THREADS * WARMUP_MESSAGES_PER_THREAD);
     BlockingQueue<Message> queue = new ArrayBlockingQueue<>(50_000);
 
-    // Start message generator for remaining messages
     Thread generator = new Thread(new HybridMessageGenerator(queue, remainingMessages));
     generator.start();
 
-    // Start main phase workers (unlimited messages until queue is empty)
     Thread[] workers = new Thread[MAIN_THREADS];
     for (int i = 0; i < MAIN_THREADS; i++) {
       workers[i] = new Thread(new ChatWorker(queue, baseUrl, WARMUP_THREADS + i + 1));
       workers[i].start();
     }
 
-    // Wait for completion
     generator.join();
     for (Thread t : workers) t.join();
 
@@ -103,8 +110,60 @@ public class ChatClient {
     System.out.println("Main phase completed.");
   }
 
+  /**
+   * NEW METHOD: Query the Metrics API (Assignment 3 requirement)
+   * This must be called after test completion and logged for the report
+   */
+  private static void queryMetricsAPI(String baseUrl) {
+    try {
+      // TEMPORARY: Just use the ALB URL directly
+      String metricsUrl = "http://chatflow-alb-1154142688.us-west-2.elb.amazonaws.com/api/metrics/all";
+
+      System.out.println("\nQuerying: " + metricsUrl);
+      System.out.println("Please wait, this may take 30-60 seconds...\n");
+
+      HttpClient client = HttpClient.newHttpClient();
+
+      HttpRequest request = HttpRequest.newBuilder()
+          .uri(URI.create(metricsUrl))
+          .GET()
+          .timeout(java.time.Duration.ofSeconds(90))
+          .build();
+
+      HttpResponse<String> response = client.send(request,
+          HttpResponse.BodyHandlers.ofString());
+
+      if (response.statusCode() == 200) {
+        ObjectMapper mapper = new ObjectMapper();
+        Object json = mapper.readValue(response.body(), Object.class);
+        String prettyJson = mapper.writerWithDefaultPrettyPrinter()
+            .writeValueAsString(json);
+
+        System.out.println("=".repeat(60));
+        System.out.println("METRICS API RESPONSE");
+        System.out.println("*** TAKE A SCREENSHOT OF THIS FOR YOUR REPORT! ***");
+        System.out.println("=".repeat(60));
+        System.out.println(prettyJson);
+        System.out.println("=".repeat(60));
+
+        try (PrintWriter writer = new PrintWriter("metrics_api_response.json")) {
+          writer.println(prettyJson);
+        }
+
+        System.out.println("\n✓ SUCCESS: Metrics saved to metrics_api_response.json");
+
+      } else {
+        System.err.println("✗ ERROR: Status code: " + response.statusCode());
+        System.err.println("Response: " + response.body());
+      }
+
+    } catch (Exception e) {
+      System.err.println("✗ ERROR: " + e.getMessage());
+      e.printStackTrace();
+    }
+  }
+
   private static String getBaseUrl(String[] args) {
-    // Priority: 1. Command-line arg, 2. Environment variable, 3. Default localhost
     if (args.length > 0) {
       return args[0];
     }

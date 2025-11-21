@@ -58,7 +58,7 @@ public class ChatWorker implements Runnable {
       }
     }
 
-    close();
+//    close();
   }
 
   private void connect() {
